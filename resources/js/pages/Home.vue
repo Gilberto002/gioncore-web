@@ -135,13 +135,12 @@
           <div class="gc-hero-products" aria-label="Productos GionCore">
             <a
               v-for="product in heroProducts"
-              :key="product.name"
-              href="#portfolio"
+              :key="product.id"
+              :href="product.link"
               class="gc-hero-product"
-              @click.prevent="scrollTo('#portfolio')"
             >
-              <span class="gc-hero-product__name">{{ product.name }}</span>
-              <span class="gc-hero-product__desc">{{ product.desc }}</span>
+              <span class="gc-hero-product__name">{{ product.title }}</span>
+              <span class="gc-hero-product__desc">{{ product.summary }}</span>
             </a>
           </div>
         </div>
@@ -202,7 +201,7 @@
               <path d="M2 12l3-3 3 3 5-6" stroke="#007BFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <div>
-              <span class="gc-float-badge__val">3</span>
+              <span class="gc-float-badge__val">{{ portfolio.length }}</span>
               <span class="gc-float-badge__lbl">Productos base</span>
             </div>
           </div>
@@ -325,20 +324,19 @@
       <div class="gc-container">
         <div class="gc-section__head gc-reveal">
           <span class="gc-eyebrow">Productos</span>
-          <h2 class="gc-section__h2">Tres líneas de producto <em>listas para adaptar</em></h2>
-          <p class="gc-section__desc">Soluciones con base técnica reutilizable y personalización por industria, proceso y nivel de madurez.</p>
+          <h2 class="gc-section__h2">Productos de <em>GionCore</em></h2>
+          <p class="gc-section__desc">Conoce nuestras plataformas para gestionar personas, asistencia y operaciones.</p>
         </div>
 
         <div class="gc-portfolio-grid">
-          <div
+          <article
             v-for="(proj, i) in portfolio"
-            :key="i"
+            :id="proj.id"
+            :key="proj.id"
             class="gc-portfolio-card gc-reveal"
             :style="{ transitionDelay: (i * 0.1) + 's' }"
-            @mouseenter="hovProj = i"
-            @mouseleave="hovProj = null"
           >
-            <div class="gc-portfolio-card__visual">
+            <div class="gc-portfolio-card__visual" aria-hidden="true">
               <div class="gc-mockup">
                 <div class="gc-mockup__bar">
                   <div class="gc-dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
@@ -362,15 +360,6 @@
                   </div>
                 </div>
               </div>
-              <a
-                class="gc-portfolio-card__overlay"
-                :class="{ visible: hovProj === i }"
-                :href="proj.link || '#'"
-                :target="proj.link ? '_blank' : '_self'"
-                rel="noopener"
-              >
-                <span class="gc-portfolio-card__overlay-text">Solicitar demo</span>
-              </a>
             </div>
 
             <div class="gc-portfolio-card__info">
@@ -384,8 +373,14 @@
               <div class="gc-portfolio-card__results">
                 <span v-for="r in proj.results" :key="r" class="gc-result">{{ r }}</span>
               </div>
+              <a v-if="proj.link" :href="proj.link" class="gc-portfolio-card__cta">
+                {{ proj.linkLabel }} <span aria-hidden="true">↗</span>
+              </a>
+              <a v-else href="#contacto" class="gc-portfolio-card__cta" @click.prevent="scrollTo('#contacto')">
+                Solicitar demo <span aria-hidden="true">→</span>
+              </a>
             </div>
-          </div>
+          </article>
         </div>
       </div>
     </section>
@@ -581,7 +576,7 @@
               <h4 class="gc-footer__col-title">{{ col.title }}</h4>
               <ul>
                 <li v-for="link in col.links" :key="link.label">
-                  <a :href="link.href" @click.prevent="link.scroll && scrollTo(link.href)">
+                  <a :href="link.href" @click="followFooterLink($event, link.href)">
                     {{ link.label }}
                   </a>
                 </li>
@@ -623,25 +618,13 @@ const navLinks = [
   { id: 'sobre',     label: 'Empresa' },
 ]
 
-const techTags = ['Laravel', 'Vue', 'SaaS', 'Automatización', 'NOM-35', 'Conciliación', 'Operaciones']
-
-const heroProducts = [
-  { name: 'Concilia Cloud', desc: 'Pagos, facturas y discrepancias' },
-  { name: 'NOM-35 Digital', desc: 'Evaluaciones y reportes auditables' },
-  { name: 'PulseOps', desc: 'Flujos operativos con IA supervisada' },
-]
+const techTags = ['Laravel', 'Vue', 'SaaS', 'Automatización', 'NOM-035', 'Conciliación', 'Operaciones']
 
 const dashBars  = [48, 72, 61, 86, 68, 94, 79, 98]
 const dashKpis  = [
   { val: '24h', lbl: 'Ruta inicial' },
   { val: '3x',  lbl: 'Base SaaS'  },
   { val: '100%',   lbl: 'Evidencia' },
-]
-
-const counterStats = [
-  { num: '3', label: 'Productos base' },
-  { num: '24h',  label: 'Respuesta inicial' },
-  { num: '2026',  label: 'Stack actualizado' },
 ]
 
 const hexGrid = (() => {
@@ -706,6 +689,43 @@ const whyItems = [
 
 const portfolio = [
   {
+    id:       'gioncore-people',
+    title:    'GionCore People · NOM-035',
+    summary:  'NOM-035, clima laboral y evaluación 360',
+    category: 'Recursos humanos',
+    year:     '2026',
+    desc:     'Aplica cuestionarios NOM-035, mide el clima laboral y realiza evaluaciones 360 en una sola plataforma.',
+    url:      'nom35.gioncore.com',
+    link:     'https://nom35.gioncore.com/',
+    linkLabel: 'Abrir NOM-035',
+    badge:    'NOM-035',
+    signal:   'Expediente',
+    metric:   'PDF',
+    stage:    'Consulta resultados por centro de trabajo y da seguimiento a los planes de acción.',
+    screenBg: 'linear-gradient(135deg, #0D2240 0%, #113b70 52%, #0b6f8d 100%)',
+    bars:     [40, 65, 48, 82, 60, 95, 70, 100],
+    results:  ['Cuestionarios NOM-035', 'Clima laboral', 'Evaluación 360'],
+  },
+  {
+    id:       'asistencia-pro',
+    title:    'ASISTENCIA PRO',
+    summary:  'Checador, turnos y control de asistencia',
+    category: 'Control de asistencia',
+    year:     '2026',
+    desc:     'Registra entradas, salidas y comidas desde la app Android o una terminal compartida. Administra turnos e incidencias desde el portal web.',
+    url:      'asistencia.gioncore.com',
+    link:     'https://asistencia.gioncore.com/',
+    linkLabel: 'Abrir ASISTENCIA PRO',
+    badge:    'CHECADOR',
+    signal:   'Registros y turnos',
+    metric:   'Asistencia',
+    stage:    'Las terminales admiten checadas con reconocimiento facial o PIN.',
+    screenBg: 'linear-gradient(135deg, #181723 0%, #342034 55%, #752638 100%)',
+    bars:     [52, 74, 60, 88, 67, 95, 81, 90],
+    results:  ['App Android', 'Terminal facial y PIN', 'Reportes de asistencia'],
+  },
+  {
+    id:       'concilia-cloud',
     title:    'Concilia Cloud',
     category: 'FinOps',
     year:     '2026',
@@ -720,20 +740,7 @@ const portfolio = [
     results:  ['Matching de pagos', 'Bitácora por caso', 'Alertas de diferencia'],
   },
   {
-    title:    'NOM-35 Digital',
-    category: 'HR Compliance',
-    year:     '2026',
-    desc:     'Sistema para aplicar cuestionarios NOM-035, administrar centros de trabajo y generar reportes listos para auditoría.',
-    url:      'nom35.gioncore.com',
-    badge:    'NOM-35',
-    signal:   'Evidencias',
-    metric:   'PDF',
-    stage:    'Diseñado para RRHH, seguridad laboral y consultores que necesitan orden, historial y reportes exportables.',
-    screenBg: 'linear-gradient(135deg, #0D2240 0%, #113b70 52%, #0b6f8d 100%)',
-    bars:     [40, 65, 48, 82, 60, 95, 70, 100],
-    results:  ['Evaluaciones digitales', 'Reportes por centro', 'Multi-empresa'],
-  },
-  {
+    id:       'pulseops',
     title:    'PulseOps',
     category: 'AI Ops',
     year:     '2026',
@@ -747,6 +754,14 @@ const portfolio = [
     bars:     [50, 72, 60, 88, 65, 95, 78, 100],
     results:  ['Clasificación IA', 'Dashboards', 'Alertas accionables'],
   },
+]
+
+const heroProducts = portfolio.filter(product => product.link)
+
+const counterStats = [
+  { num: String(portfolio.length), label: 'Productos base' },
+  { num: '24h', label: 'Respuesta inicial' },
+  { num: '2026', label: 'Stack actualizado' },
 ]
 
 const team = [
@@ -807,27 +822,25 @@ const socials = [
 
 const footerCols = [
   {
-    title: 'Servicios',
+    title: 'Productos',
     links: [
-      { label: 'Concilia Cloud',   href: '#portfolio', scroll: true },
-      { label: 'NOM-35 Digital',          href: '#portfolio', scroll: true },
-      { label: 'PulseOps', href: '#portfolio', scroll: true },
-      { label: 'Software a la medida', href: '#servicios', scroll: true },
+      ...portfolio.map(product => ({ label: product.title, href: product.link ?? `#${product.id}` })),
+      { label: 'Software a la medida', href: '#servicios' },
     ],
   },
   {
     title: 'Empresa',
     links: [
-      { label: 'Empresa', href: '#sobre',    scroll: true },
-      { label: 'Productos',      href: '#portfolio', scroll: true },
-      { label: 'Método',           href: '#porque',   scroll: true },
+      { label: 'Empresa', href: '#sobre' },
+      { label: 'Productos', href: '#portfolio' },
+      { label: 'Método', href: '#porque' },
     ],
   },
   {
     title: 'Legal',
     links: [
-      { label: 'Privacidad',     href: '#', scroll: false },
-      { label: 'Términos de uso', href: '#', scroll: false },
+      { label: 'Privacidad', href: '#' },
+      { label: 'Términos de uso', href: '#' },
     ],
   },
 ]
@@ -839,7 +852,6 @@ const scrolled    = ref(false)
 const mobileOpen  = ref(false)
 const activeSvc   = ref(null)
 const hovBar      = ref(null)
-const hovProj     = ref(null)
 const sending     = ref(false)
 const formSuccess = ref(false)
 const formError   = ref(false)
@@ -858,6 +870,12 @@ const cursorDotRef = ref(null)
 // ──────────────────────────────────────────
 const scrollTo = (selector) => {
   document.querySelector(selector)?.scrollIntoView({ behavior: 'smooth' })
+}
+
+const followFooterLink = (event, href) => {
+  if (!href.startsWith('#')) return
+  event.preventDefault()
+  if (href.length > 1) scrollTo(href)
 }
 
 const onScroll = () => { scrolled.value = window.scrollY > 60 }
@@ -1317,7 +1335,7 @@ em { font-style: normal; }
 
 .gc-hero-products {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 24px;
   max-width: 620px;
@@ -1617,8 +1635,9 @@ em { font-style: normal; }
 .gc-counter__lbl { font-size: 11px; color: rgba(255,255,255,0.35); letter-spacing: 0.06em; }
 
 /* ═══════════ PORTFOLIO ═══════════ */
-.gc-portfolio-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; align-items: stretch; }
+.gc-portfolio-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; align-items: stretch; }
 .gc-portfolio-card {
+  scroll-margin-top: 96px;
   border-radius: 16px; overflow: hidden;
   background:
     linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
@@ -1684,19 +1703,6 @@ em { font-style: normal; }
   font-size: 18px;
   color: white;
 }
-.gc-portfolio-card__overlay {
-  position: absolute; inset: 0; border-radius: 16px 16px 0 0;
-  background: rgba(13,34,64,0.78);
-  display: flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity 0.3s;
-  backdrop-filter: blur(4px);
-}
-.gc-portfolio-card__overlay.visible { opacity: 1; }
-.gc-portfolio-card__overlay-text {
-  color: white; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
-  padding: 10px 16px; border: 1px solid rgba(255,255,255,0.34); border-radius: 999px;
-}
-
 .gc-portfolio-card__info { padding: 24px; display: flex; flex-direction: column; flex: 1; }
 .gc-portfolio-card__meta { display: flex; gap: 8px; margin-bottom: 12px; }
 .gc-tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: rgba(0,123,255,0.08); color: var(--electric-blue); }
@@ -1714,6 +1720,13 @@ em { font-style: normal; }
 }
 .gc-portfolio-card__results { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .gc-result { font-size: 11.5px; font-weight: 700; color: #0f766e; background: rgba(15,118,110,0.08); padding: 4px 10px; border-radius: 999px; }
+.gc-portfolio-card__cta {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 18px; padding: 10px 14px; border-radius: 8px;
+  background: #123360; color: white; font-size: 13px; font-weight: 700;
+}
+.gc-portfolio-card__cta:hover { background: #1b4b87; }
+.gc-portfolio-card__cta:focus-visible { outline: 2px solid #1763aa; outline-offset: 3px; }
 
 /* ═══════════ ABOUT ═══════════ */
 .gc-about-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
@@ -1862,7 +1875,6 @@ em { font-style: normal; }
 
 /* ═══════════ RESPONSIVE ═══════════ */
 @media (max-width: 1024px) {
-  .gc-portfolio-grid  { grid-template-columns: 1fr; }
   .gc-why-layout      { grid-template-columns: 1fr; gap: 48px; }
   .gc-about-layout    { grid-template-columns: 1fr; gap: 48px; }
   .gc-footer__top     { grid-template-columns: 1fr; gap: 40px; }
