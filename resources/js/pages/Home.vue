@@ -482,7 +482,12 @@
           </div>
 
           <div class="gc-form-wrap gc-reveal">
-            <form class="gc-form" @submit.prevent="submitForm" novalidate>
+            <div v-if="contactEmailOnly">
+              <h3 class="gc-portfolio-card__title">Cuéntanos sobre tu proyecto</h3>
+              <p class="gc-portfolio-card__desc">Escríbenos a javier@gioncore.com.</p>
+              <a href="mailto:javier@gioncore.com" class="gc-btn gc-btn--primary">Escribir a GionCore</a>
+            </div>
+            <form v-else class="gc-form" @submit.prevent="submitForm" novalidate>
               <div class="gc-form__row">
                 <div class="gc-form__field">
                   <label for="f-name">Nombre completo *</label>
@@ -505,7 +510,8 @@
                 <select id="f-service" v-model="form.service">
                   <option value="">Selecciona un servicio</option>
                   <option value="concilia">Concilia Cloud</option>
-                  <option value="nom35">NOM-35 Digital</option>
+                  <option value="nom35">GionCore People · NOM-035</option>
+                  <option value="asistencia">ASISTENCIA PRO</option>
                   <option value="pulse">PulseOps</option>
                   <option value="custom">Software a la medida</option>
                   <option value="consulting">Diagnóstico técnico</option>
@@ -856,6 +862,7 @@ const sending     = ref(false)
 const formSuccess = ref(false)
 const formError   = ref(false)
 const form        = ref({ name: '', email: '', company: '', service: '', budget: '', message: '' })
+const contactEmailOnly = document.querySelector('meta[name="gioncore-contact-mode"]')?.content === 'email'
 
 const heroVisRef  = ref(null)
 const mainCard    = ref(null)
