@@ -1,26 +1,30 @@
 <?php
 header('Content-Type: application/json');
 header('Cache-Control: no-store');
-$root = dirname(__DIR__);
-$checks = ['vendor' => is_file($root . '/vendor/autoload.php'),
-  'bootstrap' => is_file($root . '/bootstrap/app.php'),
-  'env' => is_file($root . '/.env'),
-  'storage_writable' => is_writable($root . '/storage'),
-  'storage_logs' => is_dir($root . '/storage/logs'),
-  'cache_writable' => is_writable($root . '/bootstrap/cache'),
-  'cache_config' => is_file($root . '/bootstrap/cache/config.php'),
-  'runtime_location' => str_contains($root, 'hbuilds') ? 'hbuilds' : (str_contains($root, 'public_html') ? 'public_html' : 'other'),
-  'env_shared' => is_file(dirname($root, 2) . '/shared/.env'),
-  'composer_present' => is_file($root . '/composer.lock')];
-if ($checks['vendor'] && $checks['bootstrap']) {
-    try {
-        require $root . '/vendor/autoload.php';
-        $app = require $root . '/bootstrap/app.php';
-        $app->make(Illuminate\Contracts\Http\Kernel::class)->bootstrap();
-        $checks['boot'] = 'ok';
-        $checks['app_key_configured'] = is_string(config('app.key')) && config('app.key') !== '';
-    } catch (Throwable $e) {
-        $checks['boot'] = get_class($e);
+$base = __DIR__;
+$domain = basename($base) === 'public_html' ? dirname($base) : dirname($base, 2);
+$paths = [];
+$visited = 0;
+$skip = ['vendor','node_modules','storage','.git','build','assets'];
+$scan = function ($dir, $depth) use (&$scan, &$paths, &$visited, $domain, $skip) {
+    if (++$visited > 600 || !is_dir($dir)) return;
+    $relative = ltrim(substr($dir, strlen($domain)), '/');
+    if (is_file($dir . '/artisan') || is_file($dir . '/bootstrap/app.php') || is_file($dir . '/vendor/autoload.php') || is_file($dir . '/.env')) {
+        $paths[$relative ?: '.'] = [
+            'artisan' => is_file($dir . '/artisan'),
+            'bootstrap' => is_file($dir . '/bootstrap/app.php'),
+            'vendor' => is_file($dir . '/vendor/autoload.php'),
+            'env' => is_file($dir . '/.env'),
+            'storage' => is_dir($dir . '/storage'),
+        ];
     }
-}
-echo json_encode($checks);
+    if ($depth < 1) return;
+    foreach (@scandir($dir) ?: [] as $name) {
+        if (str_starts_with($name, '.') || in_array($name, $skip, true)) continue;
+        $path = $dir . '/' . $name;
+        if (is_dir($path) && !is_link($path)) $scan($path, $depth - 1);
+        elseif (is_link($path) && in_array($name, ['current','last-source'], true)) $scan($path, 0);
+    }
+};
+$scan($domain, 4);
+echo json_encode(['location' => basename($base), 'parent' => basename(dirname($base)), 'domain_paths' => $paths, 'visited' => $visited]);
