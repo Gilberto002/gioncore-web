@@ -23,7 +23,7 @@ Artisan::command('gioncore:admin {email}', function () {
         $this->error('Revisa la longitud y la confirmación.');
         return 1;
     }
-    $user->name = 'Administrador';
+    $user->name ??= 'Administrador';
     $user->is_admin = true;
     $user->password = $password;
     $user->save();

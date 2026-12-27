@@ -17,6 +17,7 @@ class PanelTest extends TestCase
         $this->post('/admin/proyectos')->assertForbidden();
         $user = User::factory()->create();
         $this->actingAs($user)->post('/admin/proyectos/1')->assertForbidden();
+        $user->name = 'paneltest';
         $user->is_admin = true;
         $user->save();
         $this->post('/admin/salir');
@@ -32,5 +33,7 @@ class PanelTest extends TestCase
         $this->assertDatabaseHas('projects', $data);
         $this->post('/admin/salir');
         $this->get('/admin')->assertDontSee('Asistencia Pro');
+        $this->post('/admin/ingresar', ['email' => 'paneltest', 'password' => 'password'])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($user);
     }
 }

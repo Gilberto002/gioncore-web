@@ -12,9 +12,10 @@ class PanelController extends Controller
 {
     public function login(Request $request)
     {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
-        if (!Auth::attempt($data + ['is_admin' => true])) {
-            return redirect('/admin')->withErrors(['email' => 'Correo o contraseña incorrectos.']);
+        $data = $request->validate(['email' => 'required|string|max:255', 'password' => 'required|string']);
+        $field = str_contains($data['email'], '@') ? 'email' : 'name';
+        if (!Auth::attempt([$field => $data['email'], 'password' => $data['password'], 'is_admin' => true])) {
+            return redirect('/admin')->withErrors(['email' => 'Usuario o contraseña incorrectos.']);
         }
         $request->session()->regenerate();
         return redirect('/admin');
