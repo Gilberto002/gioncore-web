@@ -1,0 +1,18 @@
+name: Panel
+on:
+  push:
+    branches: [panel-gioncore-hostinger]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: |
+          cp .env.example .env
+          php artisan key:generate
+          php vendor/bin/phpunit --filter PanelTest
