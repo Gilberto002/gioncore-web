@@ -7,16 +7,17 @@
     ['inicio','Resumen','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
     ['proyectos','Proyectos','M3 5h7l2 3h9v12H3z'],
     ['suscripciones','Suscripciones','M2 5h20v14H2z M2 10h20 M6 15h4'],
-    ['municipios','Ayuntamientos','M2 9l10-6 10 6z M5 12v6 M12 12v6 M19 12v6 M2 21h20']
+    ['municipios','Ayuntamientos','M2 9l10-6 10 6z M5 12v6 M12 12v6 M19 12v6 M2 21h20'],
+    ['infraestructura','Infraestructura','M3 3h18v7H3z M3 14h18v7H3z M6 6.5h2 M6 17.5h2']
 ] as [$id,$title,$path])
 <a href="#{{ $id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ $path }}"/></svg>{{ $title }}</a>
 @endforeach
 </nav>
 <form method="post" action="/admin/salir">@csrf<button>Cerrar sesión</button></form>
 </aside>
-<main id="inicio"><div>
+<main><div>
 @if(session('message'))<div class="success" role="status">{{ session('message') }}</div>@endif
-<div class="row">
+<section id="inicio" class="page"><div class="row">
 <div><div class="eyebrow">Administración</div><h1>Resumen general</h1></div>
 <button class="primary" onclick="editProject()">＋ Nuevo proyecto</button>
 </div>
@@ -28,25 +29,51 @@
 @else<b>{{ count($report['rows']) }}</b><small>Suscripciones · {{ $report['rows']->where('label','Activa')->count() }} activas</small>@endif
 </div>
 @endforeach
-<div class="box metric" style="--accent:#ec9943">Ayuntamientos<b>{{ $projects->where('category','Ayuntamiento')->count() }}</b><small>Sitios registrados</small></div>
+<div class="box metric" style="--accent:#ec9943">Ayuntamientos<b>{{ $municipalities->count() }}</b><small>Municipios registrados</small></div>
 </div>
-<section id="proyectos">
-<div class="row"><h2>Proyectos</h2><div class="tools">
+<div class="split">
+<article class="box"><div class="row"><h2>Proyectos por tipo</h2><a href="#proyectos">Ver todos →</a></div>
+@foreach($projects->groupBy('category') as $category=>$items)
+<a class="row category" href="{{ $category==='Ayuntamiento'?'#municipios':'#proyectos' }}" data-type="{{ $category }}">
+<span>{{ ['SaaS'=>'Plataformas SaaS','Sistema'=>'Sistemas','Sitio web'=>'Sitios web','Ayuntamiento'=>'Sitios municipales'][$category] ?? $category }}</span><span class="pill">{{ count($items) }}</span></a>
+@endforeach
+@foreach($municipalities as $domain=>$sites)
+<a class="townShortcut" href="#municipios">{{ $domain==='ayuntamientosinaxtla.com'?'San Andrés Sinaxtla':$sites->first()->name }} · Ver ligas ↗</a>
+@endforeach
+</article>
+@if($infra)
+<article class="box"><div class="row"><h2>Infraestructura</h2><a href="#planes">Ver recursos →</a></div>
+<small>{{ $infra['provider'] }} · Corte del {{ date('d/m/Y',strtotime($infra['review'])) }}</small>
+@foreach($infra['plans'] as $plan)
+<div class="overview"><b>{{ $plan['name'] }}</b>@include('panel.meter')</div>
+@endforeach
+</article>
+@endif
+</div>
+@if($next)
+<a href="#fechas" class="row renewal"><span><small>Próximo vencimiento registrado</small><br><b>{{ $next[1] }}</b></span><span>{{ date('d/m/Y',strtotime($next[2])) }} →</span></a>
+@endif
+</section>
+<section id="proyectos" class="page">
+<div class="row"><h1>Proyectos</h1><button class="primary" onclick="editProject()">＋ Nuevo proyecto</button></div><div class="row"><div class="tools">
 <input type="search" placeholder="Buscar proyecto…" aria-label="Buscar proyecto">
+<select id="typeFilter" aria-label="Tipo de proyecto"><option value="">Todos los tipos</option>
+@foreach($projects->pluck('category')->unique() as $category)<option>{{ $category }}</option>@endforeach
+</select>
 <select aria-label="Estado del proyecto"><option value="">Todos los estados</option>
 @foreach($projects->pluck('status')->unique() as $status)<option>{{ $status }}</option>@endforeach
 </select></div></div>
 <div class="box scroll"><table><thead><tr><th>Proyecto</th><th>Tipo</th><th>Estado interno</th><th>Accesos</th><th></th></tr></thead><tbody>
-@foreach($projects as $project)
-<tr data-filter="{{ $project->status }}"><td><div class="actions"><span class="tag">{{ mb_strtoupper(mb_substr($project->name,0,2)) }}</span><div><b>{{ $project->name }}</b><small>{{ $project->notes }}</small></div></div></td>
+@foreach($projects->sortBy('category') as $project)
+<tr data-type="{{ $project->category }}" data-filter="{{ $project->status }}"><td><div class="actions"><span class="tag">{{ mb_strtoupper(mb_substr($project->name,0,2)) }}</span><div><b>{{ $project->name }}</b><small>{{ $project->notes }}</small></div></div></td>
 <td>{{ $project->category }}</td><td><span class="pill {{ $project->status==='Activo'?'ok':'' }}">{{ $project->status }}</span></td>
-<td>@include('panel.links')</td>
+<td>@if($project->category==='Ayuntamiento')<a href="#municipios">Ver ficha →</a>@else @include('panel.links') @endif</td>
 <td><button onclick="editProject({{ Js::from($project) }})">Editar</button></td></tr>
 @endforeach
 </tbody></table><p class="empty" hidden>Sin proyectos para este filtro.</p></div>
 </section>
-<section id="suscripciones">
-<div class="row"><h2>Suscripciones</h2><div class="tools">
+<section id="suscripciones" class="page">
+<div class="row"><h1>Suscripciones</h1><div class="tools">
 <input type="search" placeholder="Empresa, plan o estado…" aria-label="Buscar suscripción">
 <select aria-label="Producto"><option value="">Todos los productos</option><option>NOM-035</option><option>Asistencia Pro</option></select>
 </div></div>
@@ -67,19 +94,8 @@
 </tbody></table><p class="empty" hidden>Sin suscripciones para este filtro en las fuentes conectadas.</p></div>
 @endif
 </section>
-<section id="municipios">
-<div class="row"><h2>Ayuntamientos</h2><button onclick="editProject({category:'Ayuntamiento'})">＋ Añadir sitio</button></div>
-<div class="grid sites">
-@foreach($projects->where('category','Ayuntamiento') as $project)
-<div class="box"><div class="row"><span class="pill">{{ $project->status }}</span><button onclick="editProject({{ Js::from($project) }})">Editar</button></div>
-<h3>{{ $project->name }}</h3>@include('panel.links')</div>
-@endforeach
-<div class="box"><div class="eyebrow">Actividad de ventanilla</div>
-@foreach($municipal as $key => $value)
-@if($key==='error')<p>{{ $value }}</p>@else<div class="row"><p>{{ $key }}</p><b>{{ $value }}</b></div>@endif
-@endforeach
-</div></div>
-</section>
+@include('panel.municipalities')
+@include('panel.infrastructure')
 </div></main>
 <dialog id="editor" aria-labelledby="formTitle">
 <form method="post">@csrf
@@ -111,24 +127,59 @@ function editProject(project={}) {
 @unless($errors->isEmpty())
 editProject({{ Js::from(old()) }});
 @endunless
-document.querySelectorAll('section:has(table)').forEach(section=>{
-    const search=section.querySelector('input'), filter=section.querySelector('select');
+const typeFilter=document.querySelector('#typeFilter');
+for(const section of document.querySelectorAll('#proyectos,#suscripciones')){
+    const search=section.querySelector('input'), filter=section.querySelector('select:not(#typeFilter)');
+    if(!section.querySelector('tbody')) continue;
     function refresh(){
         const query=search.value.trim().toLowerCase();
         let count=0;
-        section.querySelectorAll('tbody tr').forEach(row=>{
-            row.hidden=(filter.value && filter.value!==row.dataset.filter)||!row.textContent.toLowerCase().includes(query);
+        for(const row of section.querySelectorAll('tbody tr')){
+            const otherType=section.id==='proyectos' && typeFilter.value && row.dataset.type!==typeFilter.value;
+            row.hidden=otherType||(filter.value && filter.value!==row.dataset.filter)||!row.textContent.toLowerCase().includes(query);
             if(!row.hidden) count++;
-        });
+        }
         section.querySelector('.empty').hidden=count>0;
     }
     search.oninput=filter.onchange=refresh;
+    if(section.id==='proyectos') typeFilter.onchange=refresh;
     refresh();
-});
-function highlight(){
-    document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('selected',a.hash===(location.hash||'#inicio')));
 }
-window.addEventListener('hashchange',highlight);
-highlight();
+for(const link of document.querySelectorAll('a[data-type],a[href="#proyectos"]')){
+    link.onclick=()=>{
+        typeFilter.value=link.dataset.type||'';
+        document.querySelector('#proyectos input').value='';
+        document.querySelector('#proyectos select:not(#typeFilter)').value='';
+        typeFilter.onchange();
+    };
+}
+for(const button of document.querySelectorAll('.copy')){
+    button.onclick=async()=>{
+        const url=button.previousElementSibling.href;
+        try {
+            await navigator.clipboard.writeText(url);
+            button.textContent='Copiado ✓';
+            setTimeout(()=>button.textContent='Copiar',1800);
+        } catch {
+            window.prompt('Copia el enlace',url);
+        }
+    };
+}
+function navigate(){
+    const id=location.hash.slice(1);
+    const sheets=[...document.querySelectorAll('.sheet')];
+    const sheet=sheets.find(el=>el.id===id);
+    const page=sheet?'infraestructura':(document.getElementById(id)?.classList.contains('page')?id:'inicio');
+    for(const el of document.querySelectorAll('.page')) el.hidden=el.id!==page;
+    for(const el of sheets) el.hidden=el!==(sheet||sheets[0]);
+    for(const a of document.querySelectorAll('nav a,.switches a')){
+        const selected=a.hash==='#'+(a.closest('nav')?page:(sheet?.id||'planes'));
+        a.classList.toggle('selected',selected);
+        if(selected) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+    }
+    window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',navigate);
+navigate();
 </script>
 @endsection

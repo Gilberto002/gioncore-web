@@ -36,8 +36,21 @@ class PanelController extends Controller
             return response()->view('panel.login', [], 200, $headers);
         }
 
+        $projects = DB::table('projects')->orderBy('id')->get();
+        $municipalities = $projects->where('category', 'Ayuntamiento')->groupBy(
+            fn ($site) => strtolower(preg_replace('/^www\./i', '', parse_url($site->url ?? '', PHP_URL_HOST) ?? '')) ?: 'site-'.$site->id
+        );
+        $inventory = config('panel.inventory');
+        $infra = $inventory && is_readable($inventory) ? json_decode(file_get_contents($inventory), true) : null;
+        $today = now('America/Mexico_City')->toDateString();
+        $renewals = collect($infra['contracts'] ?? [])->filter(fn ($row) => $row[2] && $row[2] >= $today)->sortBy(2);
+
         return response()->view('panel.index', [
-            'projects' => DB::table('projects')->orderBy('id')->get(),
+            'projects' => $projects,
+            'municipalities' => $municipalities,
+            'infra' => $infra,
+            'today' => $today,
+            'next' => $renewals->first(),
             'subscriptions' => ['NOM-035' => $reports->read('nom35'), 'Asistencia Pro' => $reports->read('asistencia')],
             'municipal' => $reports->read('municipal'),
         ], 200, $headers);
