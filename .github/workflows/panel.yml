@@ -1,7 +1,7 @@
 name: Panel
 on:
   push:
-    branches: [panel-gioncore-hostinger]
+    branches: [main, panel-gioncore-hostinger]
 permissions:
   contents: read
 jobs:
