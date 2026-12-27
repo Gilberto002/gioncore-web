@@ -7,6 +7,83 @@ define('LARAVEL_START', microtime(true));
 
 $root = dirname(__DIR__);
 $isHostinger = basename(__DIR__) === 'public_html';
+
+// The Hostinger landing page runs without the Laravel runtime. Only forward
+// the panel routes and its session cookie to the dedicated Laravel service.
+$panelPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+if ($isHostinger && preg_match('~^/admin(?:/|$)~', (string) $panelPath)) {
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Robots-Tag: noindex');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: same-origin');
+    header('X-Content-Type-Options: nosniff');
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if ($panelPath === '/admin/' && $method !== 'POST') {
+        header('Location: /admin', true, 302);
+        return;
+    }
+    $read = in_array($method, ['GET', 'HEAD'], true) && $panelPath === '/admin';
+    $write = $method === 'POST' && preg_match('~^/admin/(ingresar|salir|proyectos(?:/[0-9]+)?)$~D', $panelPath);
+    if (!$read && !$write) {
+        http_response_code(404);
+        return;
+    }
+    if ($write && !str_starts_with(strtolower($_SERVER['CONTENT_TYPE'] ?? ''), 'application/x-www-form-urlencoded')) {
+        http_response_code(415);
+        return;
+    }
+
+    $headers = ['X-Gioncore-Frontend: gioncore.com', 'Accept: text/html', 'Referer: https://gioncore.com/admin'];
+    $session = $_COOKIE['gioncore_panel'] ?? '';
+    if (is_string($session) && $session !== '') {
+        $headers[] = 'Cookie: gioncore_panel='.rawurlencode($session);
+    }
+    $cookies = [];
+    $upstream = curl_init('https://srv2103480.hstgr.cloud'.$panelPath);
+    curl_setopt_array($upstream, [
+        CURLOPT_RESOLVE => ['srv2103480.hstgr.cloud:443:179.197.86.19'],
+        CURLOPT_CONNECTTIMEOUT => 6,
+        CURLOPT_TIMEOUT => 20,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_NOBODY => $method === 'HEAD',
+        CURLOPT_HEADERFUNCTION => static function ($curl, $line) use (&$cookies) {
+            if (stripos($line, 'Set-Cookie: gioncore_panel=') === 0) {
+                $cookies[] = trim($line);
+            }
+            return strlen($line);
+        },
+    ]);
+    if ($write) {
+        $body = file_get_contents('php://input', false, null, 0, 65537);
+        if ($body === false || strlen($body) > 65536) {
+            http_response_code(413);
+            return;
+        }
+        $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+        curl_setopt($upstream, CURLOPT_POSTFIELDS, $body);
+    }
+    curl_setopt($upstream, CURLOPT_HTTPHEADER, $headers);
+    $result = curl_exec($upstream);
+    $status = curl_getinfo($upstream, CURLINFO_RESPONSE_CODE);
+    if ($result === false || $status >= 500 || $status < 200) {
+        http_response_code(503);
+        echo 'Panel temporalmente no disponible.';
+        return;
+    }
+    foreach ($cookies as $cookie) {
+        header($cookie, false);
+    }
+    if ($status >= 300 && $status < 400) {
+        header('Location: /admin', true, 303);
+        return;
+    }
+    http_response_code($status);
+    header('Content-Type: text/html; charset=UTF-8');
+    echo $result;
+    return;
+}
+
 $runtime = $isHostinger ? $root.'/hbuilds/last-source' : $root;
 
 if (is_file($maintenance = $runtime.'/storage/framework/maintenance.php')) {
