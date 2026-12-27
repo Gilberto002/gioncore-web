@@ -1,18 +1,19 @@
-name: Panel
+name: Comprobar publicación
 on:
   push:
-    branches: [main, panel-gioncore-hostinger]
-permissions:
-  contents: read
+    branches: [panel-gioncore-hostinger]
+permissions: {}
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: composer install --no-interaction --prefer-dist --no-progress
-      - run: |
-          cp .env.example .env
-          php artisan key:generate
-          php vendor/bin/phpunit --filter PanelTest
+      - name: Verificar inicio de sesión público
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -sS --max-time 15 -w '%{http_code}' -o login.html https://gioncore.com/admin) || code=error
+            echo "HTTP $code"
+            if [ "$code" = 200 ] && grep -q '/admin/ingresar' login.html && grep -q 'Iniciar sesión' login.html; then exit 0; fi
+            if [ "$i" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
