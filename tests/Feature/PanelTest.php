@@ -16,6 +16,7 @@ class PanelTest extends TestCase
         file_put_contents($inventory, json_encode([
             'provider' => 'Proveedor de prueba', 'review' => '2026-01-01', 'auto' => true,
             'contracts' => [['Dominio', 'example.org', '2099-01-01']], 'plans' => [], 'email' => [],
+            'conclusion' => 'Evaluación de capacidad',
         ]));
         $this->beforeApplicationDestroyed(fn () => unlink($inventory));
         config(['panel' => ['inventory' => $inventory]]);
